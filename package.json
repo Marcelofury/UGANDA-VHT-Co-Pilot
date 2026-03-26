@@ -1,0 +1,17 @@
+{
+  "name": "vht-copilot",
+  "version": "1.0.0",
+  "description": "Uganda VHT Co-Pilot — AI-powered community health diagnostic tool",
+  "scripts": {
+    "dev": "npx serve public -p 3000 --no-clipboard",
+    "start": "npx serve public -p 3000",
+    "deploy": "firebase deploy --only hosting",
+    "deploy:all": "firebase deploy"
+  },
+  "keywords": ["health", "uganda", "AI", "groq", "malaria", "diagnostics"],
+  "author": "Uganda Ministry of Health · VHT Co-Pilot Team",
+  "license": "MIT",
+  "devDependencies": {
+    "serve": "^14.2.3"
+  }
+}

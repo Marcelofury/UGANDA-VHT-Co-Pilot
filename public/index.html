@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Uganda VHT Co-Pilot — AI-powered diagnostic and outbreak alert system for Community Health Volunteers." />
+  <meta name="theme-color" content="#1565C0" />
+  <title>Uganda VHT Co-Pilot</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ── SPLASH SCREEN ── -->
+<div id="splash" class="splash">
+  <div class="splash-inner">
+    <div class="splash-logo">
+      <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+        <circle cx="36" cy="36" r="36" fill="#1565C0"/>
+        <path d="M36 18v36M18 36h36" stroke="white" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="36" cy="36" r="10" fill="none" stroke="white" stroke-width="3"/>
+        <circle cx="36" cy="36" r="3" fill="white"/>
+      </svg>
+    </div>
+    <h1 class="splash-title">VHT Co-Pilot</h1>
+    <p class="splash-sub">Uganda Community Health AI</p>
+    <div class="splash-bar"><div class="splash-progress"></div></div>
+  </div>
+</div>
+
+<!-- ── APP SHELL ── -->
+<div id="app" class="app hidden">
+
+  <!-- SIDEBAR NAV -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <svg width="32" height="32" viewBox="0 0 72 72" fill="none">
+        <circle cx="36" cy="36" r="36" fill="#1565C0"/>
+        <path d="M36 18v36M18 36h36" stroke="white" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="36" cy="36" r="10" fill="none" stroke="white" stroke-width="3"/>
+        <circle cx="36" cy="36" r="3" fill="white"/>
+      </svg>
+      <div>
+        <div class="brand-name">VHT Co-Pilot</div>
+        <div class="brand-sub">Uganda Health AI</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="dashboard" id="nav-dashboard">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-page="diagnose" id="nav-diagnose">
+        <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <span>Symptom Check</span>
+        <span class="nav-badge">AI</span>
+      </a>
+      <a href="#" class="nav-item" data-page="vision" id="nav-vision">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/></svg>
+        <span>Vision Scanner</span>
+        <span class="nav-badge">CV</span>
+      </a>
+      <a href="#" class="nav-item" data-page="alerts" id="nav-alerts">
+        <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>Outbreak Alerts</span>
+        <span class="nav-badge alert-badge" id="alert-count">3</span>
+      </a>
+      <a href="#" class="nav-item" data-page="map" id="nav-map">
+        <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        <span>District Map</span>
+      </a>
+      <a href="#" class="nav-item" data-page="history" id="nav-history">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Case History</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="vht-profile">
+        <div class="vht-avatar">MK</div>
+        <div>
+          <div class="vht-name">Mary Kato</div>
+          <div class="vht-role">VHT · Wakiso District</div>
+        </div>
+      </div>
+      <div class="connection-status" id="conn-status">
+        <span class="conn-dot online"></span> Online
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content" id="main-content">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <button class="menu-btn" id="menu-btn" onclick="toggleSidebar()">
+        <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <div class="topbar-right">
+        <div class="topbar-time" id="topbar-time"></div>
+        <button class="notif-btn" onclick="navigate('alerts')">
+          <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-dot"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- PAGES -->
+    <!-- ═══════ DASHBOARD PAGE ═══════ -->
+    <section class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h1>Good Evening, Mary 👋</h1>
+          <p class="page-subtitle">Wakiso District · Thursday 26 Mar 2026</p>
+        </div>
+        <button class="btn-primary" onclick="navigate('diagnose')">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          New Assessment
+        </button>
+      </div>
+
+      <!-- STAT CARDS -->
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div class="stat-val" id="stat-today">12</div>
+          <div class="stat-label">Cases Today</div>
+          <div class="stat-trend up">↑ 3 from yesterday</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div>
+          <div class="stat-val">3</div>
+          <div class="stat-label">Active Alerts</div>
+          <div class="stat-trend up">Malaria threshold</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></div>
+          <div class="stat-val">4</div>
+          <div class="stat-label">Referrals Needed</div>
+          <div class="stat-trend">Urgent cases</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+          <div class="stat-val">87%</div>
+          <div class="stat-label">AI Accuracy</div>
+          <div class="stat-trend up">↑ This week</div>
+        </div>
+      </div>
+
+      <!-- OUTBREAK ALERT BANNER -->
+      <div class="alert-banner" id="alert-banner">
+        <div class="alert-icon">🚨</div>
+        <div class="alert-content">
+          <strong>MALARIA OUTBREAK ALERT — Najjera Zone A</strong>
+          <span>18 cases in last 48h · Threshold exceeded · District officials notified</span>
+        </div>
+        <button class="alert-close" onclick="document.getElementById('alert-banner').style.display='none'">✕</button>
+      </div>
+
+      <!-- DISEASE BREAKDOWN + RECENT CASES -->
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-header">
+            <h3>Disease Breakdown (This Week)</h3>
+          </div>
+          <div class="chart-container">
+            <canvas id="disease-chart"></canvas>
+          </div>
+          <div class="disease-legend">
+            <div class="legend-item"><span class="dot malaria"></span>Malaria <strong>45%</strong></div>
+            <div class="legend-item"><span class="dot pneumonia"></span>Pneumonia <strong>28%</strong></div>
+            <div class="legend-item"><span class="dot malnutrition"></span>Malnutrition <strong>15%</strong></div>
+            <div class="legend-item"><span class="dot other"></span>Other <strong>12%</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Recent Assessments</h3>
+            <button class="btn-ghost" onclick="navigate('history')">View all</button>
+          </div>
+          <div class="case-list" id="recent-cases"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════ DIAGNOSE PAGE ═══════ -->
+    <section class="page" id="page-diagnose">
+      <div class="page-header">
+        <div>
+          <h1>Symptom Assessment</h1>
+          <p class="page-subtitle">Enter patient symptoms for AI-powered diagnosis</p>
+        </div>
+      </div>
+
+      <div class="diagnose-grid">
+        <!-- PATIENT INFO -->
+        <div class="card">
+          <div class="card-header"><h3>Patient Information</h3></div>
+          <div class="form-group">
+            <label>Patient Code / Name</label>
+            <input type="text" id="pat-name" placeholder="e.g. WK-2026-0087" class="form-input" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Age</label>
+              <input type="number" id="pat-age" placeholder="Years" class="form-input" min="0" max="120" />
+            </div>
+            <div class="form-group">
+              <label>Sex</label>
+              <select id="pat-sex" class="form-input">
+                <option value="">Select</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Weight (kg)</label>
+            <input type="number" id="pat-weight" placeholder="e.g. 14.5" class="form-input" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label>Temperature (°C)</label>
+            <input type="number" id="pat-temp" placeholder="e.g. 38.5" class="form-input" step="0.1" />
+          </div>
+        </div>
+
+        <!-- SYMPTOMS -->
+        <div class="card">
+          <div class="card-header"><h3>Presenting Symptoms</h3></div>
+          <div class="symptoms-grid" id="symptoms-grid">
+            <label class="symptom-chip" id="chip-fever"><input type="checkbox" value="High fever (>38°C)" onchange="toggleChip(this)"/> 🌡️ High Fever</label>
+            <label class="symptom-chip" id="chip-cough"><input type="checkbox" value="Persistent cough" onchange="toggleChip(this)"/> 🫁 Cough</label>
+            <label class="symptom-chip" id="chip-breathing"><input type="checkbox" value="Rapid/difficult breathing" onchange="toggleChip(this)"/> 😮‍💨 Rapid Breathing</label>
+            <label class="symptom-chip" id="chip-vomit"><input type="checkbox" value="Vomiting" onchange="toggleChip(this)"/> 🤢 Vomiting</label>
+            <label class="symptom-chip" id="chip-diarrhea"><input type="checkbox" value="Diarrhea" onchange="toggleChip(this)"/> 💧 Diarrhoea</label>
+            <label class="symptom-chip" id="chip-convul"><input type="checkbox" value="Convulsions/seizures" onchange="toggleChip(this)"/> ⚡ Convulsions</label>
+            <label class="symptom-chip" id="chip-headache"><input type="checkbox" value="Severe headache" onchange="toggleChip(this)"/> 🤕 Headache</label>
+            <label class="symptom-chip" id="chip-rash"><input type="checkbox" value="Skin rash" onchange="toggleChip(this)"/> 🔴 Skin Rash</label>
+            <label class="symptom-chip" id="chip-neck"><input type="checkbox" value="Neck stiffness" onchange="toggleChip(this)"/> 🦴 Neck Stiffness</label>
+            <label class="symptom-chip" id="chip-palor"><input type="checkbox" value="Pale palms/conjunctiva" onchange="toggleChip(this)"/> 👋 Paleness</label>
+            <label class="symptom-chip" id="chip-edema"><input type="checkbox" value="Swollen feet/legs (oedema)" onchange="toggleChip(this)"/> 🦵 Oedema</label>
+            <label class="symptom-chip" id="chip-appetite"><input type="checkbox" value="Loss of appetite" onchange="toggleChip(this)"/> 🍽️ No Appetite</label>
+            <label class="symptom-chip" id="chip-lethargy"><input type="checkbox" value="Lethargy/unconscious" onchange="toggleChip(this)"/> 😴 Lethargy</label>
+            <label class="symptom-chip" id="chip-jaundice"><input type="checkbox" value="Yellow eyes/skin (jaundice)" onchange="toggleChip(this)"/> 👁️ Jaundice</label>
+          </div>
+          <div class="form-group" style="margin-top:16px">
+            <label>Additional Notes</label>
+            <textarea id="extra-notes" class="form-input" rows="2" placeholder="Vaccination history, recent travel, other observations..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUICK VITALS -->
+      <div class="card muac-card">
+        <div class="card-header"><h3>MUAC Measurement (Malnutrition Screening)</h3></div>
+        <div class="muac-row">
+          <div class="muac-input-area">
+            <label>MUAC (cm)</label>
+            <input type="number" id="muac-val" class="form-input muac-input" placeholder="e.g. 12.1" step="0.1" oninput="updateMuac(this.value)" />
+          </div>
+          <div class="muac-gauge" id="muac-gauge">
+            <div class="gauge-bar">
+              <div class="gauge-segment red-seg">SAM<br/>&lt;11.5</div>
+              <div class="gauge-segment yellow-seg">MAM<br/>11.5–12.5</div>
+              <div class="gauge-segment green-seg">Normal<br/>&gt;12.5</div>
+            </div>
+            <div class="muac-marker" id="muac-marker" style="display:none"></div>
+            <div class="muac-result" id="muac-result">Enter MUAC value above</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="diagnose-actions">
+        <button class="btn-groq" id="diagnose-btn" onclick="runDiagnosis()">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm-1-11h2v6h-2zm0-4h2v2h-2z"/></svg>
+          Run AI Diagnosis via Groq
+        </button>
+      </div>
+
+      <!-- RESULT PANEL -->
+      <div class="result-panel" id="result-panel" style="display:none">
+        <div class="result-header">
+          <div class="result-title">🤖 AI Diagnostic Result</div>
+          <div class="groq-badge">Powered by Groq · LLaMA 3.3 70B</div>
+        </div>
+        <div class="urgency-bar" id="urgency-bar"></div>
+        <div class="result-body" id="result-body"></div>
+        <div class="result-actions">
+          <button class="btn-primary" onclick="saveCase()">💾 Save to Records</button>
+          <button class="btn-danger" id="refer-btn" style="display:none" onclick="sendReferral()">🚑 Send Referral Alert</button>
+          <button class="btn-ghost" onclick="clearDiagnosis()">🔄 New Assessment</button>
+        </div>
+      </div>
+
+      <!-- LOADING -->
+      <div class="ai-loading" id="ai-loading" style="display:none">
+        <div class="ai-pulse">
+          <div class="pulse-ring"></div>
+          <svg viewBox="0 0 24 24" width="32" height="32"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <p>Groq AI is analyzing symptoms…</p>
+        <small>LLaMA 3.3 70B · Ultra-fast inference</small>
+      </div>
+    </section>
+
+    <!-- ═══════ VISION SCANNER PAGE ═══════ -->
+    <section class="page" id="page-vision">
+      <div class="page-header">
+        <div>
+          <h1>Malnutrition Vision Scanner</h1>
+          <p class="page-subtitle">AI-powered malnutrition detection via camera or photo upload</p>
+        </div>
+      </div>
+
+      <div class="vision-layout">
+        <!-- CAMERA PANEL -->
+        <div class="card vision-card">
+          <div class="card-header"><h3>📷 Camera Capture</h3></div>
+          <div class="camera-viewport" id="camera-viewport">
+            <video id="camera-feed" autoplay playsinline muted></video>
+            <canvas id="capture-canvas" style="display:none"></canvas>
+            <div class="camera-overlay" id="camera-overlay">
+              <div class="camera-guide">
+                <div class="guide-frame"></div>
+                <p>Position child's upper arm in frame</p>
+              </div>
+            </div>
+            <img id="captured-img" style="display:none; width:100%; border-radius:12px;" />
+          </div>
+          <div class="camera-controls">
+            <button class="btn-primary" id="cam-start-btn" onclick="startCamera()">
+              📷 Start Camera
+            </button>
+            <button class="btn-secondary" id="cam-snap-btn" onclick="snapPhoto()" style="display:none">
+              ⭕ Capture
+            </button>
+            <button class="btn-ghost" id="cam-retake-btn" onclick="retakePhoto()" style="display:none">
+              🔄 Retake
+            </button>
+            <label class="btn-ghost upload-label">
+              📁 Upload Photo
+              <input type="file" id="photo-upload" accept="image/*" onchange="handlePhotoUpload(event)" style="display:none" />
+            </label>
+          </div>
+        </div>
+
+        <!-- ANALYSIS PANEL -->
+        <div class="card vision-result-card">
+          <div class="card-header"><h3>🔬 CV Analysis Results</h3></div>
+
+          <!-- HOW IT WORKS -->
+          <div class="cv-pipeline" id="cv-pipeline-info">
+            <h4>Computer Vision Pipeline</h4>
+            <div class="pipeline-steps">
+              <div class="pipeline-step" id="step-capture">
+                <div class="step-icon">📸</div>
+                <div class="step-label">1. Image Capture</div>
+                <div class="step-status idle">Waiting</div>
+              </div>
+              <div class="pipeline-arrow">→</div>
+              <div class="pipeline-step" id="step-detect">
+                <div class="step-icon">🎯</div>
+                <div class="step-label">2. Body Detection</div>
+                <div class="step-status idle">Waiting</div>
+              </div>
+              <div class="pipeline-arrow">→</div>
+              <div class="pipeline-step" id="step-classify">
+                <div class="step-icon">🧠</div>
+                <div class="step-label">3. AI Classify</div>
+                <div class="step-status idle">Waiting</div>
+              </div>
+              <div class="pipeline-arrow">→</div>
+              <div class="pipeline-step" id="step-result">
+                <div class="step-icon">📊</div>
+                <div class="step-label">4. Risk Score</div>
+                <div class="step-status idle">Waiting</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vision-result-area" id="vision-result-area" style="display:none">
+            <div class="risk-score-display" id="risk-score-display"></div>
+            <div class="vision-indicators" id="vision-indicators"></div>
+            <div class="vision-recommendation" id="vision-recommendation"></div>
+          </div>
+
+          <div class="vision-loading" id="vision-loading" style="display:none">
+            <div class="scan-animation">
+              <div class="scan-line"></div>
+            </div>
+            <p>Analyzing image…</p>
+          </div>
+
+          <button class="btn-groq" id="analyze-btn" onclick="analyzeImage()" style="display:none; margin-top:16px">
+            🔬 Analyze for Malnutrition
+          </button>
+        </div>
+      </div>
+
+      <!-- CV HOW IT WORKS EXPLAINER -->
+      <div class="card cv-explainer">
+        <div class="card-header"><h3>How Computer Vision Detects Malnutrition</h3></div>
+        <div class="cv-steps-grid">
+          <div class="cv-step-card">
+            <div class="cv-step-num">01</div>
+            <h4>Image Capture & Quality Check</h4>
+            <p>MediaPipe checks for blur, lighting, and child presence before processing begins. Poor quality images are rejected with guidance.</p>
+          </div>
+          <div class="cv-step-card">
+            <div class="cv-step-num">02</div>
+            <h4>Body Landmark Detection</h4>
+            <p>MediaPipe Pose extracts 33 key skeletal landmarks to estimate proportions. Upper arm width relative to body size is measured as a MUAC proxy.</p>
+          </div>
+          <div class="cv-step-card">
+            <div class="cv-step-num">03</div>
+            <h4>Wasting Classification</h4>
+            <p>A fine-tuned MobileNetV2 model (trained on CMAM datasets) classifies visible wasting into SAM / MAM / Normal with confidence scores.</p>
+          </div>
+          <div class="cv-step-card">
+            <div class="cv-step-num">04</div>
+            <h4>Oedema & Pallor Screening</h4>
+            <p>Colour analysis on foot/leg regions detects bilateral pitting oedema. Conjunctival region analysis flags pallor indicating severe anaemia.</p>
+          </div>
+          <div class="cv-step-card">
+            <div class="cv-step-num">05</div>
+            <h4>Google Vision API Validation</h4>
+            <p>Cloud Vision API verifies image labels and runs SafeSearch. Results are cross-referenced to reduce false positives.</p>
+          </div>
+          <div class="cv-step-card">
+            <div class="cv-step-num">06</div>
+            <h4>Groq AI Recommendation</h4>
+            <p>Combined scores are sent to Groq LLaMA 3.3 70B which generates a plain-language action plan for the VHT — in simple English or Luganda.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════ ALERTS PAGE ═══════ -->
+    <section class="page" id="page-alerts">
+      <div class="page-header">
+        <div>
+          <h1>Outbreak Alerts</h1>
+          <p class="page-subtitle">Real-time disease surveillance for district officials</p>
+        </div>
+        <div class="alert-level-badge critical">🔴 HIGH ALERT</div>
+      </div>
+
+      <div class="alerts-list" id="alerts-list"></div>
+
+      <div class="card">
+        <div class="card-header"><h3>Alert Threshold Settings (WHO-Aligned)</h3></div>
+        <div class="threshold-grid">
+          <div class="threshold-row">
+            <div class="disease-badge malaria-b">🦟 Malaria</div>
+            <div class="threshold-bar-wrap">
+              <div class="threshold-bar" style="--fill:78%"></div>
+            </div>
+            <div class="threshold-count">18/23 cases <span class="thresh-label">× Alert: 15</span></div>
+          </div>
+          <div class="threshold-row">
+            <div class="disease-badge pneumo-b">🫁 Pneumonia</div>
+            <div class="threshold-bar-wrap">
+              <div class="threshold-bar" style="--fill:40%"></div>
+            </div>
+            <div class="threshold-count">4/10 cases <span class="thresh-label">× Alert: 10</span></div>
+          </div>
+          <div class="threshold-row">
+            <div class="disease-badge cholera-b">💧 Cholera</div>
+            <div class="threshold-bar-wrap">
+              <div class="threshold-bar" style="--fill:0%"></div>
+            </div>
+            <div class="threshold-count">0/2 cases <span class="thresh-label">× Alert: 2</span></div>
+          </div>
+          <div class="threshold-row">
+            <div class="disease-badge nutri-b">⚖️ SAM</div>
+            <div class="threshold-bar-wrap">
+              <div class="threshold-bar" style="--fill:60%"></div>
+            </div>
+            <div class="threshold-count">3/5 cases <span class="thresh-label">× Alert: 5</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════ MAP PAGE ═══════ -->
+    <section class="page" id="page-map">
+      <div class="page-header">
+        <div>
+          <h1>District Case Map</h1>
+          <p class="page-subtitle">Live hotspot visualization across Uganda districts</p>
+        </div>
+      </div>
+      <div class="card map-card">
+        <div id="district-map" style="height:520px; border-radius:12px;"></div>
+      </div>
+      <div class="map-legend card">
+        <h4>Map Legend</h4>
+        <div class="legend-items">
+          <span><span class="map-dot red-dot"></span> High Risk (15+ cases)</span>
+          <span><span class="map-dot orange-dot"></span> Medium Risk (5–14)</span>
+          <span><span class="map-dot green-dot"></span> Low Risk (&lt;5)</span>
+          <span><span class="map-dot blue-dot"></span> Health Facility</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════ HISTORY PAGE ═══════ -->
+    <section class="page" id="page-history">
+      <div class="page-header">
+        <div>
+          <h1>Case History</h1>
+          <p class="page-subtitle">All recorded assessments from this VHT</p>
+        </div>
+        <button class="btn-ghost" onclick="exportCases()">📤 Export CSV</button>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="history-search" placeholder="Search by patient, disease, date…" class="search-input" oninput="filterHistory(this.value)" />
+        </div>
+        <div id="history-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Case ID</th><th>Patient</th><th>Age</th><th>Diagnosis</th><th>Urgency</th><th>Date</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- GROQ API KEY MODAL -->
+<div class="modal-overlay" id="api-modal">
+  <div class="modal">
+    <div class="modal-icon">🔑</div>
+    <h2>Enter Groq API Key</h2>
+    <p>Get your free API key at <strong>console.groq.com</strong></p>
+    <input type="text" id="groq-key-input" class="form-input" placeholder="gsk_..." />
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="saveApiKey()">Save & Continue</button>
+      <button class="btn-ghost" onclick="useDemoMode()">Use Demo Mode</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
